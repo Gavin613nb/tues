@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放器 - 歌词滚动</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e1e2f, #3a3a5c);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .music-player {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            color: white;
+        }
+
+        .album-cover {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .album-cover img {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            animation: rotate 20s linear infinite;
+            animation-play-state: paused;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .album-cover img.playing {
+            animation-play-state: running;
+        }
+
+        .song-info {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .song-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .song-artist {
+            font-size: 16px;
+            color: #d1d1e0;
+        }
+
+        .lyrics-container {
+            height: 180px;
+            overflow: hidden;
+            position: relative;
+            margin: 25px 0;
+            text-align: center;
+        }
+
+        .lyrics-wrapper {
+            transition: transform 0.4s ease;
+        }
+
+        .lyric-line {
+            font-size: 15px;
+            padding: 8px 0;
+            color: #a1a1c1;
+            transition: all 0.3s ease;
+        }
+
+        .lyric-line.active {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 500;
+            transform: scale(1.05);
+        }
+
+        .progress-area {
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .progress-bar .progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #7b4397, #dc2430);
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .time {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #d1d1e0;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin: 20px 0;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .play-btn {
+            width: 65px;
+            height: 65px;
+            font-size: 28px;
+            background: linear-gradient(90deg, #7b4397, #dc2430);
+        }
+
+        .volume-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .volume-area i {
+            font-size: 18px;
+            color: #d1d1e0;
+            cursor: pointer;
+        }
+
+        .volume-bar {
+            flex: 1;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .volume-bar .volume {
+            height: 100%;
+            width: 80%;
+            background: white;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="music-player">
+        <div class="album-cover">
+            <img src="https://picsum.photos/seed/tuesday/400/400" alt="歌曲封面" id="cover">
+        </div>
+
+        <div class="song-info">
+            <h2 class="song-title" id="title">我以为那只是个普通的星期二</h2>
+            <p class="song-artist" id="artist">未知歌手</p>
+        </div>
+
+        <div class="lyrics-container">
+            <div class="lyrics-wrapper" id="lyricsWrapper"></div>
+        </div>
+
+        <div class="progress-area">
+            <div class="progress-bar" id="progressBar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div class="time">
+                <span id="currentTime">00:00</span>
+                <span id="totalTime">00:00</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn prev-btn" id="prevBtn">
+                <i class="fas fa-step-backward"></i>
+            </button>
+            <button class="control-btn play-btn" id="playBtn">
+                <i class="fas fa-play" id="playIcon"></i>
+            </button>
+            <button class="control-btn next-btn" id="nextBtn">
+                <i class="fas fa-step-forward"></i>
+            </button>
+        </div>
+
+        <div class="volume-area">
+            <i class="fas fa-volume-up" id="volumeIcon"></i>
+            <div class="volume-bar" id="volumeBar">
+                <div class="volume" id="volume"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cover = document.getElementById('cover');
+        const playBtn = document.getElementById('playBtn');
+        const playIcon = document.getElementById('playIcon');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progress = document.getElementById('progress');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const totalTimeEl = document.getElementById('totalTime');
+        const lyricsWrapper = document.getElementById('lyricsWrapper');
+        const lyricsContainer = document.querySelector('.lyrics-container');
+        const volume = document.getElementById('volume');
+        const volumeBar = document.getElementById('volumeBar');
+        const volumeIcon = document.getElementById('volumeIcon');
+        const songTitle = document.getElementById('title');
+        const songArtist = document.getElementById('artist');
+
+        const audio = new Audio();
+        const songs = [
+            {
+                title: "我以为那只是个普通的星期二",
+                artist: "未知歌手",
+                url: "https://res.cloudinary.com/de4f1fev6/video/upload/v1775803068/%E6%88%91%E4%BB%A5%E4%B8%BA%E9%82%A3%E5%8F%AA%E6%98%AF%E4%B8%AA%E6%99%AE%E9%80%9A%E7%9A%84%E6%98%9F%E6%9C%9F%E4%BA%8C_wastzv.mp3",
+                cover: "https://res.cloudinary.com/de4f1fev6/image/upload/v1775803848/%E6%B2%B3%E8%BE%B9%E7%94%B7%E5%A5%B3%E4%B8%93%E8%BE%91%E5%B0%81%E9%9D%A2%E5%9B%BE_u8cgh9.png",
+                lyrics: [
+                    [14.00, "路灯把影子 拉得那么长"],
+                    [21.00, "这夜晚我 本该过得平常 "],
+                    [27.00, "坐在路边期待你突然出现"],
+                    [33.00, "就像那天一样"],
+                    [40.00, "你注视着我 眼底有一些伤"],
+                    [47.00, "你推开我 说不要这样看着你 "],
+                    [51.00, "我无法想象 "],
+                    [54.00, "我怎么变得笨拙又慌张 "],
+                    [60.00, "我以为那只是个 普通的星期二     "],
+                    [66.00, "但突然揪住的心 开始找寻你在哪"],
+                    [73.00, "因为酒精的麻醉 还是你的香水"],
+                    [78.00, "留给我唇上咬痕 和一个很浅的吻"],
+                    [86.00, "我希望那不是个 普通的星期二    "],
+                    [93.00, "日历在不断 翻过 有一部分心却留在那"],
+                    [100.00, "是指尖的轻柔 还是语气的游走"],
+                    [106.00, "如果有梦得到你的梦 我会许愿等候"],
+                    [114.00, "晚风把岸边 吹得有一丝凉"],
+                    [120.00, "不舍的恋人 拥抱告别对方"],
+                    [125.00, "男孩不情不愿 走向离开的方向"],
+                    [132.00, "就像等下的我一样"],
+                    [139.00, "你轻靠着我 发丝没有重量"],
+                    [145.00, "你贴近我 把呼吸送进我的遐想 "],
+                    [153.00, "我难以阻挡"],
+                    [155.00, "就这样变得笨拙又慌张"],
+                    [159.00, "我以为那只是个 普通的星期二     "],
+                    [164.00, "但突然揪住的心 开始找寻你在哪"],
+                    [172.00, "因为酒精的麻醉 还是你的香水"],
+                    [178.00, "留给我唇上咬痕 和一个很浅的吻"],
+                    [185.00, "我希望那不是个 普通的星期二    "],
+                    [191.00, "日历在不断翻过 有一部分心却停在那"],
+                    [198.00, "是指尖的轻柔 还是语气的游走"],
+                    [205.00, "如果有梦得到你的梦 我会许愿等候"],
+                    [213.00, "人和人的吸引 简单得没有道理"],
+                    [216.00, "你轻轻触碰一下 我就丢了自己"],
+                    [219.00, "我早已知道这天并不普通 因为一次相遇"],
+                    [225.00, "我以为那只是个 普通的星期二     "],
+                    [230.00, "但突然揪住的心 开始找寻你在哪"],
+                    [238.00, "因为酒精的麻醉 还是你的香水"],
+                    [244.00, "留给我唇上咬痕 和一个很浅的吻"],
+                    [252.00, "我希望那不是个 普通的星期二    "],
+                    [257.00, "日历在不断翻过 有一部分心却停在那"],
+                    [264.00, "是指尖的轻柔 还是语气的游走"],
+                    [272.00, "如果有梦得到你的梦 我会许愿等候   "],
+                    [278.00, "希望这星期二不走"]
+                ]
+            }
+        ];
+
+        let songIndex = 0;
+        let lyricOffset = 0;
+        loadSong(songs[songIndex]);
+
+        function loadSong(song) {
+            songTitle.textContent = song.title;
+            songArtist.textContent = song.artist;
+            audio.src = song.url;
+            cover.src = song.cover;
+            renderLyrics(song.lyrics);
+        }
+
+        function renderLyrics(lyrics) {
+            lyricsWrapper.innerHTML = "";
+            lyrics.forEach(([time, text]) => {
+                const line = document.createElement('div');
+                line.classList.add('lyric-line');
+                line.textContent = text;
+                lyricsWrapper.appendChild(line);
+            });
+        }
+
+        function togglePlay() {
+            if (audio.paused) {
+                playSong();
+            } else {
+                pauseSong();
+            }
+        }
+
+        function playSong() {
+            audio.play();
+            playIcon.classList.replace('fa-play', 'fa-pause');
+            cover.classList.add('playing');
+        }
+
+        function pauseSong() {
+            audio.pause();
+            playIcon.classList.replace('fa-pause', 'fa-play');
+            cover.classList.remove('playing');
+        }
+
+        function prevSong() {
+            songIndex--;
+            if (songIndex < 0) songIndex = songs.length - 1;
+            loadSong(songs[songIndex]);
+            playSong();
+        }
+
+        function nextSong() {
+            songIndex++;
+            if (songIndex >= songs.length) songIndex = 0;
+            loadSong(songs[songIndex]);
+            playSong();
+        }
+
+        function updateProgress(e) {
+            const { duration, currentTime } = e.srcElement;
+            const progressPercent = (currentTime / duration) * 100;
+            progress.style.width = `${progressPercent}%`;
+            currentTimeEl.textContent = formatTime(currentTime);
+            if (duration) totalTimeEl.textContent = formatTime(duration);
+            syncLyrics(currentTime);
+        }
+
+        function formatTime(time) {
+            const minutes = Math.floor(time / 60);
+            const seconds = Math.floor(time % 60);
+            return `${minutes < 10 ? '0' + minutes : minutes}:${seconds < 10 ? '0' + seconds : seconds}`;
+        }
+
+        function setProgress(e) {
+            const width = this.clientWidth;
+            const clickX = e.offsetX;
+            const duration = audio.duration;
+            audio.currentTime = (clickX / width) * duration;
+        }
+
+        function syncLyrics(currentTime) {
+            const lyrics = songs[songIndex].lyrics;
+            const lines = document.querySelectorAll('.lyric-line');
+            
+            for (let i = 0; i < lyrics.length; i++) {
+                if (currentTime >= lyrics[i][0] && (i === lyrics.length - 1 || currentTime < lyrics[i + 1][0])) {
+                    lines.forEach(line => line.classList.remove('active'));
+                    lines[i].classList.add('active');
+                    const lineHeight = lines[0].offsetHeight;
+                    lyricOffset = (lyricsContainer.offsetHeight / 2) - (i * lineHeight) - (lineHeight / 2);
+                    lyricsWrapper.style.transform = `translateY(${lyricOffset}px)`;
+                }
+            }
+        }
+
+        function setVolume(e) {
+            const width = volumeBar.clientWidth;
+            const clickX = e.offsetX;
+            audio.volume = clickX / width;
+            volume.style.width = `${(clickX / width) * 100}%`;
+            
+            if (audio.volume === 0) {
+                volumeIcon.classList.replace('fa-volume-up', 'fa-volume-mute');
+            } else {
+                volumeIcon.classList.replace('fa-volume-mute', 'fa-volume-up');
+            }
+        }
+
+        playBtn.addEventListener('click', togglePlay);
+        prevBtn.addEventListener('click', prevSong);
+        nextBtn.addEventListener('click', nextSong);
+        audio.addEventListener('timeupdate', updateProgress);
+        progressBar.addEventListener('click', setProgress);
+        volumeBar.addEventListener('click', setVolume);
+        audio.addEventListener('ended', nextSong);
+    </script>
+</body>
+</html>
